@@ -1,6 +1,6 @@
 "use client"
 
-import { Suspense, useEffect, useMemo, useState } from "react"
+import { Suspense, useEffect, useState } from "react"
 import { useSearchParams } from "next/navigation"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { TodayContent } from "@/components/dashboard-today/today-content"
@@ -34,28 +34,25 @@ function DashboardTabsImpl({ overview }: DashboardTabsProps) {
   const params = useSearchParams()
   const urlTab = params.get("tab")
 
-  // Initial value: URL > localStorage > "overview". We can't read localStorage
-  // synchronously on the server (output: export → static), so the initial
-  // render uses URL or default and we hydrate from storage in an effect.
-  const initial: TabValue = isTabValue(urlTab) ? urlTab : "overview"
-  const [value, setValue] = useState<TabValue>(initial)
+  // Preference from localStorage / user clicks. URL deep-links win when present.
+  const [pref, setPref] = useState<TabValue>("overview")
 
-  // On mount, if the URL didn't pin a tab, hydrate from localStorage.
+  // Hydrate from localStorage after mount (static export — no sync server read).
+  // Defer setState so we don't sync-update during the effect body.
   useEffect(() => {
-    if (isTabValue(urlTab)) {
-      setValue(urlTab)
-      return
-    }
-    try {
-      const stored = localStorage.getItem(STORAGE_KEY)
-      if (isTabValue(stored)) {
-        setValue(stored)
+    if (isTabValue(urlTab)) return
+    const id = requestAnimationFrame(() => {
+      try {
+        const stored = localStorage.getItem(STORAGE_KEY)
+        if (isTabValue(stored)) setPref(stored)
+      } catch {
+        // localStorage unavailable (private mode, SSR) — silently ignore.
       }
-    } catch {
-      // localStorage unavailable (private mode, SSR) — silently ignore.
-    }
-    // We deliberately re-run this when urlTab changes so a deep-link wins.
+    })
+    return () => cancelAnimationFrame(id)
   }, [urlTab])
+
+  const value: TabValue = isTabValue(urlTab) ? urlTab : pref
 
   // Persist on change.
   useEffect(() => {
@@ -69,7 +66,7 @@ function DashboardTabsImpl({ overview }: DashboardTabsProps) {
   return (
     <Tabs
       value={value}
-      onValueChange={(v) => isTabValue(v) && setValue(v)}
+      onValueChange={(v) => isTabValue(v) && setPref(v)}
       className="space-y-6"
     >
       <TabsList>

@@ -10,17 +10,45 @@ const iconColors = {
   violet:  "bg-violet-100  text-violet-600  dark:bg-violet-900/30  dark:text-violet-400",
 } as const
 
+const changeToneStyles = {
+  emerald:
+    "bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400",
+  amber:
+    "bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400",
+  red: "bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400",
+  muted: "bg-muted text-muted-foreground",
+} as const
+
+export type StatChangeTone = keyof typeof changeToneStyles
+
 interface StatCardProps {
   title: string
   value: string
   change: string
   icon: LucideIcon
   color?: keyof typeof iconColors
+  /** Override auto-detect (+ → emerald, − → red, else muted). */
+  changeTone?: StatChangeTone
 }
 
-export function StatCard({ title, value, change, icon: Icon, color = "blue" }: StatCardProps) {
-  const isPositive = change.startsWith("+")
-  const isNegative = change.startsWith("-")
+function resolveChangeTone(change: string, override?: StatChangeTone): StatChangeTone {
+  if (override) return override
+  if (change.startsWith("+")) return "emerald"
+  if (change.startsWith("-")) return "red"
+  return "muted"
+}
+
+export function StatCard({
+  title,
+  value,
+  change,
+  icon: Icon,
+  color = "blue",
+  changeTone,
+}: StatCardProps) {
+  const tone = resolveChangeTone(change, changeTone)
+  const showUp = tone === "emerald" && change.startsWith("+")
+  const showDown = tone === "red" && change.startsWith("-")
 
   return (
     <Card className="transition-[transform,box-shadow] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-0.5 hover:shadow-md">
@@ -32,18 +60,18 @@ export function StatCard({ title, value, change, icon: Icon, color = "blue" }: S
           </div>
         </div>
 
-        <p className="text-2xl font-bold tracking-tight mb-3">{value}</p>
+        <p className="mb-3 text-2xl font-bold tracking-tight tabular-nums">
+          {value}
+        </p>
 
         <span
           className={cn(
             "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium",
-            isPositive && "bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400",
-            isNegative && "bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400",
-            !isPositive && !isNegative && "bg-muted text-muted-foreground",
+            changeToneStyles[tone],
           )}
         >
-          {isPositive && <TrendingUp className="size-3" aria-hidden />}
-          {isNegative && <TrendingDown className="size-3" aria-hidden />}
+          {showUp && <TrendingUp className="size-3" aria-hidden />}
+          {showDown && <TrendingDown className="size-3" aria-hidden />}
           {change}
         </span>
       </CardContent>
