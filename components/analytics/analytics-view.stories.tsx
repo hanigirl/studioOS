@@ -64,7 +64,7 @@ export const Empty: Story = {
     docs: {
       description: {
         story:
-          'Client Profitability empty state when search + status filters match zero rows (e.g. "Acme" + Critical in 30D).',
+          'Client Profitability empty state when search + health filters match zero rows (e.g. "Acme" + Critical in 30D).',
       },
     },
   },

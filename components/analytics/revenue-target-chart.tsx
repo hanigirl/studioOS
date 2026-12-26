@@ -35,7 +35,7 @@ const chartConfig = {
     color: "var(--chart-1)",
   },
   target: {
-    label: "Target $75k",
+    label: "Target ($75k)",
     color: "var(--chart-2)",
   },
 } satisfies ChartConfig
@@ -45,11 +45,11 @@ const Y_TICKS = [0, 25_000, 50_000, 75_000, 100_000]
 function RevenueTooltip({
   active,
   payload,
-  label,
+  range,
 }: {
   active?: boolean
   payload?: Array<{ value?: number; payload?: RevenuePoint }>
-  label?: string
+  range: TimeRange
 }) {
   if (!active || !payload?.length) return null
   const point = payload[0]?.payload
@@ -58,28 +58,26 @@ function RevenueTooltip({
   const revenue = point.revenue
   const target = point.target
   const variance = formatVariance(revenue, target)
+  const positive = revenue - target >= 0
 
   return (
-    <div className="grid min-w-[10rem] gap-1.5 rounded-lg border border-border/50 bg-background px-2.5 py-1.5 text-xs shadow-xl">
-      <p className="font-medium">{label ?? point.period}</p>
-      <div className="flex items-center justify-between gap-4">
-        <span className="text-muted-foreground">Revenue</span>
-        <span className="font-mono font-medium tabular-nums text-foreground">
-          {formatUsd(revenue)}
-        </span>
-      </div>
-      <div className="flex items-center justify-between gap-4">
-        <span className="text-muted-foreground">Target</span>
-        <span className="font-mono font-medium tabular-nums text-foreground">
-          {formatUsd(target)}
-        </span>
-      </div>
-      <div className="flex items-center justify-between gap-4 border-t border-border pt-1.5">
-        <span className="text-muted-foreground">Variance</span>
-        <span className="font-mono font-medium tabular-nums text-foreground">
-          {variance}
-        </span>
-      </div>
+    <div className="grid min-w-[12rem] gap-1.5 rounded-lg border border-border/50 bg-background px-2.5 py-1.5 text-xs shadow-xl">
+      <p className="font-medium">
+        {point.month} · {TIME_RANGE_LABELS[range]}
+      </p>
+      <p className="font-medium tabular-nums text-foreground">
+        Revenue: {formatUsd(revenue)}
+      </p>
+      <p
+        className={cn(
+          "tabular-nums",
+          positive
+            ? "text-emerald-700 dark:text-emerald-400"
+            : "text-red-700 dark:text-red-400"
+        )}
+      >
+        Target: {formatUsd(target)} ({variance})
+      </p>
     </div>
   )
 }
@@ -103,10 +101,12 @@ export function RevenueTargetChart({
       <CardHeader>
         <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
           <div className="space-y-1">
-            <CardTitle>Revenue vs. Target</CardTitle>
+            <CardTitle className="text-base font-semibold">
+              Revenue vs. Target
+            </CardTitle>
             <CardDescription>
-              Monthly billed revenue compared against $75,000 target (
-              {TIME_RANGE_LABELS[range]} view)
+              Billed revenue vs. $75,000 monthly target ·{" "}
+              {TIME_RANGE_LABELS[range]}
             </CardDescription>
           </div>
           <div className="flex shrink-0 items-center gap-4 text-xs text-muted-foreground">
@@ -124,7 +124,7 @@ export function RevenueTargetChart({
                 style={{ borderColor: "var(--chart-2)" }}
                 aria-hidden
               />
-              Target $75k
+              Target ($75k)
             </span>
           </div>
         </div>
@@ -158,7 +158,7 @@ export function RevenueTargetChart({
             />
             <ChartTooltip
               cursor={false}
-              content={<RevenueTooltip />}
+              content={<RevenueTooltip range={range} />}
             />
             <ReferenceLine
               y={REVENUE_TARGET}

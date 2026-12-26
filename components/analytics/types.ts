@@ -10,14 +10,20 @@ export interface AnalyticsKpi {
   id: string
   title: string
   value: string
+  /** Desktop delta pill (`sm+`). */
   change: string
+  /** Compact delta pill below `sm` (390px). Falls back to `change` when omitted. */
+  changeMobile?: string
   icon: LucideIcon
   color: "emerald" | "blue" | "amber" | "violet"
   changeTone?: StatChangeTone
 }
 
 export interface RevenuePoint {
+  /** Short axis label (e.g. `Nov`). */
   period: string
+  /** Full month name for tooltip header (e.g. `November`). */
+  month: string
   revenue: number
   target: number
 }

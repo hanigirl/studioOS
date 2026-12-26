@@ -6,7 +6,7 @@ import { TooltipProvider } from "@/components/ui/tooltip"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { cn } from "@/lib/utils"
 import { ClientProfitabilityTable } from "./client-profitability-table"
-import { analyticsByRange, TIME_RANGES } from "./data"
+import { analyticsByRange, TIME_RANGE_ARIA, TIME_RANGES } from "./data"
 import { KpiGrid } from "./kpi-grid"
 import { LoadingState } from "./loading-state"
 import { RevenueTargetChart } from "./revenue-target-chart"
@@ -54,7 +54,12 @@ function AnalyticsViewBody({
           >
             <TabsList className="grid w-full grid-cols-3 sm:inline-flex sm:w-fit">
               {TIME_RANGES.map((r) => (
-                <TabsTrigger key={r} value={r} className="px-4">
+                <TabsTrigger
+                  key={r}
+                  value={r}
+                  aria-label={TIME_RANGE_ARIA[r]}
+                  className="px-4"
+                >
                   {r}
                 </TabsTrigger>
               ))}

@@ -22,6 +22,7 @@ export function KpiGrid({
           title={kpi.title}
           value={kpi.value}
           change={kpi.change}
+          changeMobile={kpi.changeMobile}
           icon={kpi.icon}
           color={kpi.color}
           changeTone={kpi.changeTone}

@@ -32,30 +32,58 @@ import type {
   TimeRange,
 } from "./types"
 
-const STATUS_OPTIONS: { value: ClientHealthFilter; label: string }[] = [
-  { value: "all", label: "Status: All" },
+const HEALTH_OPTIONS: { value: ClientHealthFilter; label: string }[] = [
+  { value: "all", label: "All" },
   { value: "Healthy", label: "Healthy" },
   { value: "At Risk", label: "At Risk" },
   { value: "Critical", label: "Critical" },
 ]
 
+function healthTriggerLabel(status: ClientHealthFilter): string {
+  const option = HEALTH_OPTIONS.find((o) => o.value === status)
+  return `Health: ${option?.label ?? "All"}`
+}
+
 function emptyDescription(
   query: string,
   status: ClientHealthFilter,
-  range: TimeRange
+  range: TimeRange,
+  hasData: boolean
 ): string {
   const q = query.trim()
   const rangeLabel = TIME_RANGE_LABELS[range]
+
+  if (!hasData) {
+    return `No client profitability data for ${rangeLabel} yet.`
+  }
   if (q && status !== "all") {
-    return `No clients match "${q}" with status ${status} in the ${rangeLabel} range.`
+    return `No clients match "${q}" with ${status} health in ${rangeLabel}.`
   }
   if (q) {
-    return `No clients match "${q}" in the ${rangeLabel} range.`
+    return `No clients match "${q}" in ${rangeLabel}.`
   }
   if (status !== "all") {
-    return `No clients with status ${status} in the ${rangeLabel} range.`
+    return `No ${status} clients in ${rangeLabel}.`
   }
-  return `0 clients match active filters in the ${rangeLabel} range.`
+  return `No client profitability data for ${rangeLabel} yet.`
+}
+
+function tableSubtitle({
+  filteredCount,
+  total,
+  filtersActive,
+}: {
+  filteredCount: number
+  total: number
+  filtersActive: boolean
+}): string {
+  if (filteredCount === 0) {
+    return "0 clients match active filters"
+  }
+  if (filtersActive) {
+    return `Showing ${filteredCount} of ${total} clients`
+  }
+  return "Margin breakdown by active client · Hover a badge for thresholds"
 }
 
 export function ClientProfitabilityTable({
@@ -84,10 +112,12 @@ export function ClientProfitabilityTable({
     })
   }, [clients, query, status])
 
-  const subtitle =
-    filtered.length === 0
-      ? "0 clients match active filters"
-      : "Margin breakdown by active studio client · Hover status badge for threshold"
+  const filtersActive = query.trim() !== "" || status !== "all"
+  const subtitle = tableSubtitle({
+    filteredCount: filtered.length,
+    total: clients.length,
+    filtersActive,
+  })
 
   function clearFilters() {
     setQuery("")
@@ -102,7 +132,9 @@ export function ClientProfitabilityTable({
       )}
     >
       <CardHeader>
-        <CardTitle>Client Profitability</CardTitle>
+        <CardTitle className="text-base font-semibold">
+          Client Profitability
+        </CardTitle>
         <CardDescription>{subtitle}</CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
@@ -113,7 +145,7 @@ export function ClientProfitabilityTable({
               type="search"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search clients..."
+              placeholder="Search clients…"
               aria-label="Search clients"
               className="pl-9"
             />
@@ -122,11 +154,14 @@ export function ClientProfitabilityTable({
             value={status}
             onValueChange={(v) => setStatus(v as ClientHealthFilter)}
           >
-            <SelectTrigger className="w-full sm:w-[160px]" aria-label="Filter by health status">
-              <SelectValue />
+            <SelectTrigger
+              className="w-full sm:w-[180px]"
+              aria-label="Filter by health"
+            >
+              <SelectValue>{healthTriggerLabel(status)}</SelectValue>
             </SelectTrigger>
             <SelectContent>
-              {STATUS_OPTIONS.map((opt) => (
+              {HEALTH_OPTIONS.map((opt) => (
                 <SelectItem key={opt.value} value={opt.value}>
                   {opt.label}
                 </SelectItem>
@@ -139,11 +174,18 @@ export function ClientProfitabilityTable({
           <EmptyState
             icon={SearchX}
             title="No matching clients"
-            description={emptyDescription(query, status, range)}
+            description={emptyDescription(
+              query,
+              status,
+              range,
+              clients.length > 0
+            )}
             action={
-              <Button variant="outline" size="sm" onClick={clearFilters}>
-                Clear filters
-              </Button>
+              filtersActive || clients.length > 0 ? (
+                <Button variant="outline" size="sm" onClick={clearFilters}>
+                  Clear filters
+                </Button>
+              ) : undefined
             }
           />
         ) : (
@@ -169,7 +211,7 @@ export function ClientProfitabilityTable({
               </table>
             </div>
 
-            {/* Mobile stacked rows — no horizontal overflow at 390px */}
+            {/* Mobile stacked rows — fit at 390px without overflow */}
             <ul className="flex flex-col gap-0 md:hidden">
               {filtered.map((row) => (
                 <ClientMobileRow key={row.id} client={row} />
@@ -185,7 +227,9 @@ export function ClientProfitabilityTable({
 function ClientDesktopRow({ client }: { client: ClientProfitability }) {
   return (
     <tr className="border-b border-border last:border-b-0">
-      <td className="px-2 py-3 font-medium text-foreground">{client.name}</td>
+      <td className="truncate px-2 py-3 font-medium text-foreground">
+        {client.name}
+      </td>
       <td className="px-2 py-3 text-right tabular-nums text-foreground">
         {formatUsd(client.revenue)}
       </td>
@@ -195,7 +239,7 @@ function ClientDesktopRow({ client }: { client: ClientProfitability }) {
       <td className="px-2 py-3 text-right tabular-nums text-foreground">
         {formatUsd(client.profit)}
       </td>
-      <td className="px-2 py-3 text-right tabular-nums text-foreground">
+      <td className="px-2 py-3 text-right font-bold tabular-nums text-foreground">
         {formatMargin(client.margin)}
       </td>
       <td className="px-2 py-3 text-right">
@@ -211,7 +255,7 @@ function ClientMobileRow({ client }: { client: ClientProfitability }) {
       <div className="min-w-0 flex-1 space-y-0.5">
         <p className="truncate font-medium text-foreground">{client.name}</p>
         <p className="truncate text-sm tabular-nums text-muted-foreground">
-          {formatUsd(client.revenue)} rev · {formatMargin(client.margin)} margin
+          {formatUsd(client.revenue)} · {formatMargin(client.margin)} margin
         </p>
       </div>
       <HealthBadge

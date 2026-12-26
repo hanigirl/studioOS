@@ -15,6 +15,12 @@ export const TIME_RANGE_LABELS: Record<TimeRange, string> = {
   YTD: "YTD",
 }
 
+export const TIME_RANGE_ARIA: Record<TimeRange, string> = {
+  "30D": "Last 30 days",
+  "90D": "Last 90 days",
+  YTD: "Year to date",
+}
+
 function healthReason(margin: number): {
   health: ClientProfitability["health"]
   healthReason: string
@@ -22,18 +28,18 @@ function healthReason(margin: number): {
   if (margin >= 30) {
     return {
       health: "Healthy",
-      healthReason: "Margin ≥ 30% healthy threshold",
+      healthReason: "Margin ≥ 30% · On target",
     }
   }
   if (margin >= 15) {
     return {
       health: "At Risk",
-      healthReason: "Margin 15–29% below target",
+      healthReason: "Margin 15–29% · Watch scope",
     }
   }
   return {
     health: "Critical",
-    healthReason: "Margin < 15% critical threshold",
+    healthReason: "Margin < 15% · Review pricing",
   }
 }
 
@@ -58,10 +64,32 @@ function client(
   }
 }
 
+/** Desktop / mobile overdue invoice deltas (G2 pluralization). */
+export function overdueInvoiceCopy(count: number): {
+  change: string
+  changeMobile: string
+  changeTone: "amber" | "muted"
+} {
+  if (count === 0) {
+    return {
+      change: "None overdue",
+      changeMobile: "All paid",
+      changeTone: "muted",
+    }
+  }
+  return {
+    change:
+      count === 1 ? "1 overdue invoice" : `${count} overdue invoices`,
+    changeMobile: `${count} overdue`,
+    changeTone: "amber",
+  }
+}
+
 /**
  * Numerically consistent mock snapshots per time range. 90D matches the
  * approved G1 Figma numbers; 30D / YTD scale proportionally so KPI cards,
  * chart bars, and the client table stay coherent when the range toggles.
+ * Microcopy follows `content/analytics-copy.md` (G2).
  */
 export const analyticsByRange: Record<TimeRange, AnalyticsSnapshot> = {
   "30D": {
@@ -70,7 +98,8 @@ export const analyticsByRange: Record<TimeRange, AnalyticsSnapshot> = {
         id: "revenue",
         title: "Monthly Revenue vs. Target",
         value: "$79,400",
-        change: "+5.9% vs $75k target",
+        change: "+5.9% vs. $75k target",
+        changeMobile: "+5.9% vs. $75k",
         icon: DollarSign,
         color: "emerald",
       },
@@ -78,7 +107,8 @@ export const analyticsByRange: Record<TimeRange, AnalyticsSnapshot> = {
         id: "utilization",
         title: "Billable Utilization",
         value: "76.2%",
-        change: "+1.2% vs 75% target",
+        change: "+1.2% vs. 75% target",
+        changeMobile: "+1.2% vs. 75%",
         icon: Clock,
         color: "emerald",
       },
@@ -86,7 +116,8 @@ export const analyticsByRange: Record<TimeRange, AnalyticsSnapshot> = {
         id: "margin",
         title: "Average Project Margin",
         value: "35.1%",
-        change: "+0.9% vs prev period",
+        change: "+0.9% vs. prior period",
+        changeMobile: "+0.9% vs. prior",
         icon: Percent,
         color: "violet",
       },
@@ -94,15 +125,24 @@ export const analyticsByRange: Record<TimeRange, AnalyticsSnapshot> = {
         id: "invoices",
         title: "Outstanding Invoices",
         value: "$12,200",
-        change: "2 invoices overdue",
+        ...overdueInvoiceCopy(2),
         icon: FileText,
         color: "amber",
-        changeTone: "amber",
       },
     ],
     revenueSeries: [
-      { period: "Nov", revenue: 75_000, target: REVENUE_TARGET },
-      { period: "Dec", revenue: 79_400, target: REVENUE_TARGET },
+      {
+        period: "Nov",
+        month: "November",
+        revenue: 75_000,
+        target: REVENUE_TARGET,
+      },
+      {
+        period: "Dec",
+        month: "December",
+        revenue: 79_400,
+        target: REVENUE_TARGET,
+      },
     ],
     clients: [
       client("monday", "Monday.com", 11_200, 6_300),
@@ -117,7 +157,8 @@ export const analyticsByRange: Record<TimeRange, AnalyticsSnapshot> = {
         id: "revenue",
         title: "Monthly Revenue vs. Target",
         value: "$84,200",
-        change: "+12.3% vs $75k target",
+        change: "+12.3% vs. $75k target",
+        changeMobile: "+12.3% vs. $75k",
         icon: DollarSign,
         color: "emerald",
       },
@@ -125,7 +166,8 @@ export const analyticsByRange: Record<TimeRange, AnalyticsSnapshot> = {
         id: "utilization",
         title: "Billable Utilization",
         value: "78.4%",
-        change: "+3.4% vs 75% target",
+        change: "+3.4% vs. 75% target",
+        changeMobile: "+3.4% vs. 75%",
         icon: Clock,
         color: "emerald",
       },
@@ -133,7 +175,8 @@ export const analyticsByRange: Record<TimeRange, AnalyticsSnapshot> = {
         id: "margin",
         title: "Average Project Margin",
         value: "34.2%",
-        change: "-1.8% vs prev period",
+        change: "-1.8% vs. prior period",
+        changeMobile: "-1.8% vs. prior",
         icon: Percent,
         color: "violet",
       },
@@ -141,16 +184,30 @@ export const analyticsByRange: Record<TimeRange, AnalyticsSnapshot> = {
         id: "invoices",
         title: "Outstanding Invoices",
         value: "$18,450",
-        change: "3 invoices overdue",
+        ...overdueInvoiceCopy(3),
         icon: FileText,
         color: "amber",
-        changeTone: "amber",
       },
     ],
     revenueSeries: [
-      { period: "Oct", revenue: 72_400, target: REVENUE_TARGET },
-      { period: "Nov", revenue: 78_600, target: REVENUE_TARGET },
-      { period: "Dec", revenue: 84_200, target: REVENUE_TARGET },
+      {
+        period: "Oct",
+        month: "October",
+        revenue: 72_400,
+        target: REVENUE_TARGET,
+      },
+      {
+        period: "Nov",
+        month: "November",
+        revenue: 78_600,
+        target: REVENUE_TARGET,
+      },
+      {
+        period: "Dec",
+        month: "December",
+        revenue: 84_200,
+        target: REVENUE_TARGET,
+      },
     ],
     clients: [
       // Exact G1 Figma rows for 90D
@@ -166,7 +223,8 @@ export const analyticsByRange: Record<TimeRange, AnalyticsSnapshot> = {
         id: "revenue",
         title: "Monthly Revenue vs. Target",
         value: "$81,600",
-        change: "+8.8% vs $75k target",
+        change: "+8.8% vs. $75k target",
+        changeMobile: "+8.8% vs. $75k",
         icon: DollarSign,
         color: "emerald",
       },
@@ -174,7 +232,8 @@ export const analyticsByRange: Record<TimeRange, AnalyticsSnapshot> = {
         id: "utilization",
         title: "Billable Utilization",
         value: "77.1%",
-        change: "+2.1% vs 75% target",
+        change: "+2.1% vs. 75% target",
+        changeMobile: "+2.1% vs. 75%",
         icon: Clock,
         color: "emerald",
       },
@@ -182,7 +241,8 @@ export const analyticsByRange: Record<TimeRange, AnalyticsSnapshot> = {
         id: "margin",
         title: "Average Project Margin",
         value: "33.5%",
-        change: "-2.4% vs prev period",
+        change: "-2.4% vs. prior period",
+        changeMobile: "-2.4% vs. prior",
         icon: Percent,
         color: "violet",
       },
@@ -190,25 +250,24 @@ export const analyticsByRange: Record<TimeRange, AnalyticsSnapshot> = {
         id: "invoices",
         title: "Outstanding Invoices",
         value: "$24,800",
-        change: "5 invoices overdue",
+        ...overdueInvoiceCopy(5),
         icon: FileText,
         color: "amber",
-        changeTone: "amber",
       },
     ],
     revenueSeries: [
-      { period: "Jan", revenue: 68_200, target: REVENUE_TARGET },
-      { period: "Feb", revenue: 71_500, target: REVENUE_TARGET },
-      { period: "Mar", revenue: 74_800, target: REVENUE_TARGET },
-      { period: "Apr", revenue: 69_400, target: REVENUE_TARGET },
-      { period: "May", revenue: 76_100, target: REVENUE_TARGET },
-      { period: "Jun", revenue: 79_300, target: REVENUE_TARGET },
-      { period: "Jul", revenue: 73_600, target: REVENUE_TARGET },
-      { period: "Aug", revenue: 80_200, target: REVENUE_TARGET },
-      { period: "Sep", revenue: 77_900, target: REVENUE_TARGET },
-      { period: "Oct", revenue: 72_400, target: REVENUE_TARGET },
-      { period: "Nov", revenue: 78_600, target: REVENUE_TARGET },
-      { period: "Dec", revenue: 84_200, target: REVENUE_TARGET },
+      { period: "Jan", month: "January", revenue: 68_200, target: REVENUE_TARGET },
+      { period: "Feb", month: "February", revenue: 71_500, target: REVENUE_TARGET },
+      { period: "Mar", month: "March", revenue: 74_800, target: REVENUE_TARGET },
+      { period: "Apr", month: "April", revenue: 69_400, target: REVENUE_TARGET },
+      { period: "May", month: "May", revenue: 76_100, target: REVENUE_TARGET },
+      { period: "Jun", month: "June", revenue: 79_300, target: REVENUE_TARGET },
+      { period: "Jul", month: "July", revenue: 73_600, target: REVENUE_TARGET },
+      { period: "Aug", month: "August", revenue: 80_200, target: REVENUE_TARGET },
+      { period: "Sep", month: "September", revenue: 77_900, target: REVENUE_TARGET },
+      { period: "Oct", month: "October", revenue: 72_400, target: REVENUE_TARGET },
+      { period: "Nov", month: "November", revenue: 78_600, target: REVENUE_TARGET },
+      { period: "Dec", month: "December", revenue: 84_200, target: REVENUE_TARGET },
     ],
     clients: [
       client("monday", "Monday.com", 128_600, 72_400),
@@ -239,6 +298,7 @@ export function formatMargin(value: number): string {
   return `${value.toFixed(1)}%`
 }
 
+/** Signed dollar + percent variance, e.g. `+$9,200 · +12.3%`. */
 export function formatVariance(revenue: number, target: number): string {
   const delta = revenue - target
   const pct = target === 0 ? 0 : (delta / target) * 100
